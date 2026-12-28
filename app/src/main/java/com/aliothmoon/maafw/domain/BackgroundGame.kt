@@ -20,7 +20,7 @@ data class BackgroundGame(
 
 /** 预设渠道必须仍在当前 resource 的列表里；自定义包名只校验格式，切换区服后也不会失效 */
 internal fun BackgroundGame.isLaunchable(presets: List<BackgroundGame>): Boolean =
-    if (custom) valid(component) else this in presets
+    if (custom) BackgroundGame.valid(component) else this in presets
 
 internal fun ProjectDefinition.backgroundGames(resourceName: String?): List<BackgroundGame> {
     val paths = resources.firstOrNull { it.name == resourceName }?.paths.orEmpty()
