@@ -51,6 +51,8 @@ jobs:
     timeout-minutes: 60
     env:
       APK_BUILD_TYPE: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release) && 'release' || 'debug' }}
+      # fork 自定义包名版本的正式版本号；versionCode 仍由提交数生成
+      BUILD_VERSION_NAME: '2.0.69'
     strategy:
       fail-fast: false
       matrix:
@@ -181,12 +183,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=custom-package-20261228
+          tag=2.0.69
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" \
-              --title "Android 自定义包名构建（debug）" \
-              --prerelease \
-              --notes "启动后台游戏支持自定义包名与已安装应用选择。debug 签名，仅用于测试。"
+              --title "MaaFGO 2.0.69 fork（自定义包名）" \
+              --notes "登录与启动后台游戏均支持自定义包名，可从已安装应用中选择。debug 签名，仅用于测试。"
           fi
           gh release upload "$tag" \
             "Android/out/MaaFGO-android-${{ matrix.abi }}-debug.apk" --clobber
