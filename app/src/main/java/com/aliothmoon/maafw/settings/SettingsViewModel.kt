@@ -107,6 +107,18 @@ class SettingsViewModel(
         )
     }.combine(appSettings.autoDownloadUpdate) { base, autoDownload ->
         base.copy(autoDownloadUpdate = autoDownload)
+    }.combine(projectRepository.state) { base, projectState ->
+        val metadata = (projectState as? ProjectState.Ready)?.definition?.metadata
+        val mirrorAvailable = !mirrorchyanRid(metadata).isNullOrBlank()
+        base.copy(
+            mirrorchyanAvailable = mirrorAvailable,
+            // fork 构建没有 Mirror酱 rid：沿用旧设置时直接落回 GitHub
+            updateSource = if (!mirrorAvailable && base.updateSource == UpdateSource.MIRRORCHYAN) {
+                UpdateSource.GITHUB
+            } else {
+                base.updateSource
+            },
+        )
     }
 
     val uiState: StateFlow<SettingsUiState> = combine(
@@ -226,7 +238,7 @@ class SettingsViewModel(
         if (!appSettings.autoCheckUpdate.value) return
         val metadata = projectRepository.state.filterIsInstance<ProjectState.Ready>()
             .first().definition.metadata
-        val source = appSettings.updateSource.value
+        val source = effectiveUpdateSource(metadata)
         val rid = mirrorchyanRid(metadata)
         val configured = when (source) {
             UpdateSource.MIRRORCHYAN -> !rid.isNullOrBlank()
@@ -278,10 +290,11 @@ class SettingsViewModel(
             it.copy(checking = true, checkResult = null, errorMessage = null, errorPrompt = null)
         }
         val metadata = projectMetadata()
+        val source = effectiveUpdateSource(metadata)
         // checker 内部已把非取消异常吞成 SourceFailed，这里不需要再兜一层
         val result = updateService.check(
             UpdateCheckRequest(
-                source = appSettings.updateSource.value,
+                source = source,
                 currentVersion = currentVersion,
                 channel = appSettings.updateChannel.value,
                 abi = abi,
@@ -337,7 +350,8 @@ class SettingsViewModel(
         claimDownload() ?: return
         downloadJob = coroutineContext.job
 
-        val source = appSettings.updateSource.value
+        val metadata = projectMetadata()
+        val source = effectiveUpdateSource(metadata)
         val cdk = appSettings.mirrorchyanCdk.value
         // Mirror酱 无 CDK 必然解析失败；发请求前就地拦下，
         // 免得用户对着一个网络错误猜原因（MirrorChyanUpdateClient.resolve 有同款类型化校验兜其它调用方）
@@ -355,8 +369,6 @@ class SettingsViewModel(
         updateOperation.update { it.copy(updatePrompt = null) }
 
         try {
-            val metadata = projectMetadata()
-
             // 按所选更新源现场解析下载端点，CDK 只在这一步带上；
             // CDK 业务错误（7xxx）也只会在这里暴露，与检查错误同走弹窗
             val update = when (val resolved = updateService.resolve(
@@ -465,6 +477,13 @@ class SettingsViewModel(
     /** profile 钉的压过 PI 声明的：出包方知道自己发到哪个项目，PI 作者不一定知道 */
     private fun mirrorchyanRid(metadata: ProjectMetadata?): String? =
         BuildConfig.MAFW_MIRRORCHYAN_RID.takeIf(String::isNotBlank) ?: metadata?.mirrorchyanRid
+
+    /** fork 构建没有 Mirror酱 rid 时落回 GitHub，避免旧设置继续走不可用的源 */
+    private fun effectiveUpdateSource(metadata: ProjectMetadata?): UpdateSource {
+        val requested = appSettings.updateSource.value
+        if (requested != UpdateSource.MIRRORCHYAN || !mirrorchyanRid(metadata).isNullOrBlank()) return requested
+        return if (!metadata?.githubRepository.isNullOrBlank()) UpdateSource.GITHUB else requested
+    }
 
     private fun projectMetadata(): ProjectMetadata? =
         (projectRepository.state.value as? ProjectState.Ready)?.definition?.metadata

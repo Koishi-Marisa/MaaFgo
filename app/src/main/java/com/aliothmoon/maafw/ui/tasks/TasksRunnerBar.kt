@@ -71,25 +71,15 @@ import com.aliothmoon.maafw.theme.MaaTheme
 import com.aliothmoon.maafw.ui.components.MaaCheckbox
 import com.aliothmoon.maafw.ui.components.maaClickable
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.aliothmoon.maafw.MaaDispatchers
 import com.aliothmoon.maafw.ui.components.ITextField
-import com.aliothmoon.maafw.ui.components.MaaAppListItem
-import com.aliothmoon.maafw.ui.components.MaaModalSheet
-import com.aliothmoon.maafw.ui.components.MaaSheetHeader
+import com.aliothmoon.maafw.ui.components.InstalledAppPicker
 import com.aliothmoon.maafw.util.LauncherApps
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 /**
  * 底部启停条
@@ -530,98 +520,6 @@ private fun ChannelRow(label: String, checked: Boolean, onSelect: () -> Unit) {
     ) {
         RadioButton(selected = checked, onClick = null)
         Text(label)
-    }
-}
-
-@Composable
-private fun InstalledAppPicker(
-    onDismiss: () -> Unit,
-    onPick: (LauncherApps.App) -> Unit,
-) {
-    val context = LocalContext.current.applicationContext
-    var query by rememberSaveable { mutableStateOf("") }
-    val apps by produceState<List<LauncherApps.App>?>(initialValue = null) {
-        value = try {
-            withContext(MaaDispatchers.IO) {
-                LauncherApps.load(context).filter { it.packageName != context.packageName }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "load launcher apps failed")
-            emptyList()
-        }
-    }
-
-    MaaModalSheet(onDismiss = onDismiss) { modifier ->
-        Column(modifier) {
-            MaaSheetHeader(
-                title = stringResource(R.string.game_open_pick_app),
-                onClose = onDismiss,
-            )
-            ITextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = stringResource(R.string.game_open_app_search),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(MaaDesignTokens.Spacing.sm))
-            val installed = apps
-            if (installed == null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = MaaDesignTokens.Spacing.md),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(MaaDesignTokens.IconSize.sm),
-                        strokeWidth = MaaDesignTokens.Border.spinner,
-                    )
-                    Spacer(Modifier.width(MaaDesignTokens.Spacing.md))
-                    Text(
-                        text = stringResource(R.string.common_loading),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                val keyword = query.trim()
-                val filtered = installed.filter {
-                    keyword.isEmpty() ||
-                        it.label.contains(keyword, ignoreCase = true) ||
-                        it.packageName.contains(keyword, ignoreCase = true)
-                }
-                if (filtered.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.game_open_app_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = MaaDesignTokens.Spacing.md),
-                    )
-                } else {
-                    val shape = RoundedCornerShape(MaaDesignTokens.CornerRadius.inner)
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentPadding = PaddingValues(bottom = MaaDesignTokens.Spacing.md),
-                    ) {
-                        items(filtered, key = { it.packageName }) { app ->
-                            MaaAppListItem(
-                                label = app.label,
-                                packageName = app.packageName,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .maaClickable(shape = shape) { onPick(app) },
-                            )
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

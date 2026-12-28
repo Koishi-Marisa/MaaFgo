@@ -120,15 +120,17 @@ internal fun UpdateSection(
             )
         }
         Spacer(Modifier.weight(1f))
-        UpdateSource.entries.forEach { source ->
-            MaaChoiceChip(
-                label = source.updateSourceLabel(),
-                selected = update.updateSource == source,
-                enabled = settingsEnabled,
-                role = Role.RadioButton,
-                onClick = { onSettingsIntent(SettingsIntent.SetUpdateSource(source)) },
-            )
-        }
+        UpdateSource.entries
+            .filter { it != UpdateSource.MIRRORCHYAN || update.mirrorchyanAvailable }
+            .forEach { source ->
+                MaaChoiceChip(
+                    label = source.updateSourceLabel(),
+                    selected = update.updateSource == source,
+                    enabled = settingsEnabled,
+                    role = Role.RadioButton,
+                    onClick = { onSettingsIntent(SettingsIntent.SetUpdateSource(source)) },
+                )
+            }
     }
     if (update.updateSource == UpdateSource.MIRRORCHYAN) {
         CdkInputBlock(update, settingsEnabled, onSettingsIntent)

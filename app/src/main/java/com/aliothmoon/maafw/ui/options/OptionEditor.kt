@@ -4,10 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,10 +36,12 @@ import com.aliothmoon.maafw.domain.validateInputCandidate
 import com.aliothmoon.maafw.i18n.asString
 import com.aliothmoon.maafw.theme.MaaDesignTokens
 import com.aliothmoon.maafw.ui.settings.search.SettingSearchTarget
+import com.aliothmoon.maafw.ui.components.InstalledAppPicker
 import com.aliothmoon.maafw.ui.components.MaaCard
 import com.aliothmoon.maafw.ui.components.MaaChoiceChip
 import com.aliothmoon.maafw.ui.components.MaaDescriptionPanel
 import com.aliothmoon.maafw.ui.components.MaaLabeledControlRow
+import com.aliothmoon.maafw.ui.components.MaaOutlinedButton
 import com.aliothmoon.maafw.ui.components.MaaSwitch
 import com.aliothmoon.maafw.ui.components.MaaMarkdown
 import com.aliothmoon.maafw.ui.components.MaaFieldLabel
@@ -361,6 +369,32 @@ private fun InputFields(
             )
             if (field.name == "chaldea_import_source") {
                 BattlePlanImportButton(enabled = !locked, onImported = setInput)
+            }
+            if (field.name == "custom_package") {
+                // 自定义包名是项目约定的输入字段：直接从已安装应用里选，省得手输包名
+                var pickingApp by remember(option.name, field.name) { mutableStateOf(false) }
+                MaaOutlinedButton(
+                    onClick = { pickingApp = true },
+                    enabled = !locked,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Apps,
+                        contentDescription = null,
+                        modifier = Modifier.size(MaaDesignTokens.IconSize.sm),
+                    )
+                    Spacer(Modifier.width(MaaDesignTokens.Spacing.xs))
+                    Text(stringResource(R.string.game_open_pick_app))
+                }
+                if (pickingApp) {
+                    InstalledAppPicker(
+                        onDismiss = { pickingApp = false },
+                        onPick = { app ->
+                            pickingApp = false
+                            setInput(app.packageName)
+                        },
+                    )
+                }
             }
         }
     }
