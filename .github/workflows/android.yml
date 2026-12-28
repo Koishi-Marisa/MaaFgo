@@ -60,6 +60,13 @@ jobs:
           submodules: true
           fetch-depth: 0
           persist-credentials: false
+      - name: Use custom MaaFwApp sources
+        run: |
+          # 临时构建分支：从主仓库的 maafwapp-custom-package 分支取外壳源码，
+          # 覆盖子模块工作区，同时保留 .git 文件，让 Gradle 继续按子模块计算版本。
+          cd Android/MaaFwApp
+          git fetch --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" maafwapp-custom-package
+          git checkout -f FETCH_HEAD
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
