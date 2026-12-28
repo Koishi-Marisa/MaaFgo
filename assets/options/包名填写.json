@@ -403,8 +403,62 @@
                             }
                         }
                     }
+                },
+                {
+                    "name": "自定义",
+                    "label": "自定义",
+                    "option": [
+                        "自定义包名"
+                    ]
                 }
             ]
+        },
+        "自定义包名": {
+            "type": "input",
+            "label": "自定义包名",
+            "description": "游戏包名，可带 Activity：com.example.game 或 com.example.game/com.example.MainActivity。安卓端可从已安装应用中选择。",
+            "inputs": [
+                {
+                    "name": "custom_package",
+                    "label": "包名",
+                    "default": "",
+                    "pipeline_type": "string",
+                    "verify": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+(/\\.?[A-Za-z_][A-Za-z0-9_.$]*)?$",
+                    "pattern_msg": "包名格式不正确，示例：com.example.game"
+                }
+            ],
+            "pipeline_override": {
+                "打开游戏": {
+                    "action": {
+                        "type": "StartApp",
+                        "param": {
+                            "package": "{custom_package}"
+                        }
+                    }
+                },
+                "关闭游戏": {
+                    "action": {
+                        "type": "Custom",
+                        "param": {
+                            "custom_action": "stop_custom_app",
+                            "custom_action_param": {
+                                "package": "{custom_package}"
+                            }
+                        }
+                    }
+                },
+                "登录-关闭游戏": {
+                    "action": {
+                        "type": "Custom",
+                        "param": {
+                            "custom_action": "stop_custom_app",
+                            "custom_action_param": {
+                                "package": "{custom_package}"
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
