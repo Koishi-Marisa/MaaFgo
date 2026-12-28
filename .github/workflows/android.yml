@@ -45,6 +45,8 @@ concurrency:
 
 jobs:
   apk:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -174,6 +176,20 @@ jobs:
           path: Android/out/MaaFGO-android-${{ matrix.abi }}-${{ env.APK_BUILD_TYPE }}.apk
           if-no-files-found: error
           compression-level: 0
+      - name: Upload debug APK to release
+        if: env.APK_BUILD_TYPE == 'debug'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=custom-package-20261228
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" \
+              --title "Android 自定义包名构建（debug）" \
+              --prerelease \
+              --notes "启动后台游戏支持自定义包名与已安装应用选择。debug 签名，仅用于测试。"
+          fi
+          gh release upload "$tag" \
+            "Android/out/MaaFGO-android-${{ matrix.abi }}-debug.apk" --clobber
       - name: Upload release verification
         if: env.APK_BUILD_TYPE == 'release'
         uses: actions/upload-artifact@v7
