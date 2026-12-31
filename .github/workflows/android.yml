@@ -53,8 +53,6 @@ jobs:
       MAAFGO_ANDROID_ABI: ${{ matrix.abi }}
       MAAFGO_ANDROID_INFERENCE: ${{ matrix.abi == 'arm64-v8a' && 'ncnn' || 'onnx' }}
       APK_BUILD_TYPE: ${{ (startsWith(github.ref, 'refs/tags/v') || inputs.release) && 'release' || 'debug' }}
-      # fork 自定义包名版本的正式版本号；versionCode 仍由提交数生成
-      BUILD_VERSION_NAME: '2.0.69'
     strategy:
       fail-fast: false
       matrix:
@@ -76,6 +74,25 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
+      - name: Resolve upstream version
+        run: |
+          # 版本号取自本分支基于的上游最近一个 v* tag，避免在仓库里硬编码。
+          git fetch --quiet --tags https://github.com/xlxyvergil/MaaFgo.git
+          tag=$(git describe --tags --match 'v*' --abbrev=0 HEAD)
+          version="${tag#v}"
+          echo "UPSTREAM_VERSION=$tag" >> "$GITHUB_ENV"
+          echo "BUILD_VERSION_NAME=$version" >> "$GITHUB_ENV"
+          echo "FORK_RELEASE_TAG=fork-$version" >> "$GITHUB_ENV"
+          python - "$version" <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          path = pathlib.Path("assets/interface.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          data["version"] = "v" + sys.argv[1]
+          path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
       - uses: ./.github/actions/restore-android-opencv-downloads
       - uses: actions/setup-java@v5
         with:
@@ -185,12 +202,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=2.0.69
-          if ! gh release view "$tag" >/dev/null 2>&1; then
+          tag="$FORK_RELEASE_TAG"
+          target="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          for attempt in 1 2 3 4 5; do
+            gh release view "$tag" >/dev/null 2>&1 && break
             gh release create "$tag" \
-              --title "MaaFGO 2.0.69 fork（自定义包名）" \
-              --notes "登录与启动后台游戏均支持自定义包名，可从已安装应用中选择。debug 签名，仅用于测试。"
-          fi
+              --target "$target" \
+              --title "MaaFGO ${BUILD_VERSION_NAME} fork（自定义包名）" \
+              --notes "基于上游 xlxyvergil/MaaFgo ${UPSTREAM_VERSION} 构建，上游本次更新内容见 https://github.com/xlxyvergil/MaaFgo/releases/tag/${UPSTREAM_VERSION} 。本包为 debug 签名，仅用于测试。" \
+              && break
+            sleep 5
+          done
+          gh release view "$tag" >/dev/null
           gh release upload "$tag" \
             "Android/out/MaaFGO-android-${{ matrix.abi }}-debug.apk" --clobber
       - name: Upload release verification
