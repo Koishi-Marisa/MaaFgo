@@ -38,6 +38,7 @@ import current_bond_completion_action
 import inventory_scan_action
 import servant_up_action
 import general_navigation_action
+import custom_package_action
 import ocr_logger
 import support_action
 import auto_battle_action

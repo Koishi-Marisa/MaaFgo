@@ -39,7 +39,8 @@ class MirrorChyanPublicationTests(unittest.TestCase):
 
     def test_apk_uses_the_full_package_project_and_desktop_keeps_incremental_project(self):
         profile = (ROOT / "Android/profile.yaml").read_text(encoding="utf8")
-        self.assertRegex(profile, r"(?m)^update:\n  mirrorchyanRid: MaaFgo_exec$")
+        # fork 构建走 GitHub Release，不再向 MirrorChyan 上传/检查
+        self.assertNotRegex(profile, r"(?m)^update:\n  mirrorchyanRid:")
         for os_, _, _, rid in self.rows:
             self.assertEqual(rid, "MaaFgo_exec" if os_ == "android" else "MaaFgo")
         self.assertIn("mirrorchyan_rid: ${{ matrix.rid }}", self.workflow)
